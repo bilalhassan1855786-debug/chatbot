@@ -11,39 +11,37 @@ type Message = {
 export default function Home() {
   const [open, setOpen] = useState(false)
   const [messages, setMessages] = useState<Message[]>([
-    { text: 'Hi! How can I help you today?', sender: 'bot' }
+    { text: 'Hi! How can I help you today?', sender: 'bot' },
   ])
   const [input, setInput] = useState('')
 
-  const sendMessage = () => {
+  const sendMessage = async () => {
     if (!input) return
 
     const userMsg: Message = { text: input, sender: 'user' }
+    setMessages((prev) => [...prev, userMsg])
+    setInput('')
+
+    const res = await fetch('/api/chat', {
+      method: 'POST',
+      body: JSON.stringify({ message: input }),
+    })
+
+    const data = await res.json()
+
     const botMsg: Message = {
-      text: getBotReply(input),
+      text: data.reply,
       sender: 'bot',
     }
 
-    setMessages([...messages, userMsg, botMsg])
-    setInput('')
-  }
-
-  const getBotReply = (msg: string) => {
-    const text = msg.toLowerCase()
-
-    if (text.includes('order'))
-      return 'You can track your order from the Orders page.'
-    if (text.includes('refund'))
-      return 'Refunds take 3-5 business days to process.'
-    if (text.includes('delivery'))
-      return 'Delivery usually takes 2-3 working days.'
-
-    return 'Please contact our support team for more help.'
+    setMessages((prev) => [...prev, botMsg])
   }
 
   return (
     <main className="min-h-screen bg-gradient-to-br from-indigo-600 via-purple-600 to-pink-500 flex items-center justify-center">
-      <h1 className="text-white text-5xl font-bold">Customer Support Chatbot</h1>
+      <h1 className="text-white text-5xl font-bold">
+        Customer Support Chatbot
+      </h1>
 
       {/* Floating Button */}
       <button
@@ -82,6 +80,7 @@ export default function Home() {
               onChange={(e) => setInput(e.target.value)}
               placeholder="Type a message..."
               className="flex-1 border rounded-lg px-3 py-2 text-sm"
+              onKeyDown={(e) => e.key === 'Enter' && sendMessage()}
             />
             <button
               onClick={sendMessage}
